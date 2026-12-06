@@ -1,31 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAPIRequest } from './useAPIRequest';
 import { apiRoutes } from './apiRoutes';
-import type { User, UserJoin } from '../types';
+import type { UserJoin, UserSummary } from '../types';
 
-export function useAllUsers() {
+/**
+ * TRANSITIONAL (phase 1): people you could link with, name + uid only (the API excludes
+ * you and never returns emails). Phase 2 replaces this picker with invite codes.
+ */
+export function useLinkCandidates() {
   const { get } = useAPIRequest();
-  // Keyed by usersKey to match the existing consumers (they Object.values it).
-  return useQuery<Record<string, User>>(['users'], async () => {
-    const list = await get<User[]>(apiRoutes.users);
-    return Object.fromEntries(list.map((u) => [u.usersKey, u]));
-  });
+  return useQuery<UserSummary[]>(['users'], () => get<UserSummary[]>(apiRoutes.users));
 }
 
+// The partner link lives in <App> under ['link']; refresh it (and everything partner-scoped).
 const invalidateJoins = (queryClient: ReturnType<typeof useQueryClient>) => {
-  queryClient.invalidateQueries(['joinedUser']);
+  queryClient.invalidateQueries(['link']);
   queryClient.invalidateQueries(['users']);
+  queryClient.invalidateQueries(['services']);
+  queryClient.invalidateQueries(['userServices']);
+  queryClient.invalidateQueries(['todos']);
+  queryClient.invalidateQueries(['reviews']);
 };
 
+/** Send a link request to another user. The API records you as the requester. */
 export function useCreateUserJoin() {
   const { post } = useAPIRequest();
   const queryClient = useQueryClient();
-  return useMutation<UserJoin, Error, UserJoin>(
-    (userJoin) => post<UserJoin>(apiRoutes.userJoins, userJoin, { successMessage: 'Link request sent.' }),
+  return useMutation<UserJoin, Error, string>(
+    (user2FBKey) => post<UserJoin>(apiRoutes.userJoins, { user2FBKey }, { successMessage: 'Link request sent.' }),
     { onSuccess: () => invalidateJoins(queryClient) },
   );
 }
 
+/** Confirm a link request sent to you (only the invited person can). */
 export function useConfirmUserJoin() {
   const { patch } = useAPIRequest();
   const queryClient = useQueryClient();
@@ -35,6 +42,7 @@ export function useConfirmUserJoin() {
   );
 }
 
+/** Reject a request, or unlink. Either person can. */
 export function useDeleteUserConnect() {
   const { del } = useAPIRequest();
   const queryClient = useQueryClient();

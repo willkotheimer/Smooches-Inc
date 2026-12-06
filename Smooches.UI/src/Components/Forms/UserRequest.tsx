@@ -1,14 +1,11 @@
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import getUser from '../../helpers/data/authData';
 import Button from '../../ui/Button';
 import { useCreateUserJoin } from '../../data/useUserData';
-import type { User, UserJoin } from '../../types';
+import type { UserSummary } from '../../types';
 
 interface Props {
-  usersToConnect: User[];
-  otherUser?: { usersKey?: string };
-  joinedUser?: any;
+  usersToConnect: UserSummary[];
   toggle?: () => void; // injected by AppModal
 }
 
@@ -16,19 +13,14 @@ const validationSchema = Yup.object({
   user2FBKey: Yup.string().required('Please select a user'),
 });
 
-export default function UserRequest({ usersToConnect, otherUser, toggle }: Props) {
+export default function UserRequest({ usersToConnect, toggle }: Props) {
   const createUserJoin = useCreateUserJoin();
 
   const formik = useFormik({
-    enableReinitialize: true,
-    initialValues: {
-      user1FBKey: getUser(),
-      user2FBKey: otherUser?.usersKey || '',
-      confirm: false,
-    },
+    initialValues: { user2FBKey: '' },
     validationSchema,
     onSubmit: (values) => {
-      createUserJoin.mutate(values as unknown as UserJoin, { onSuccess: () => toggle?.() });
+      createUserJoin.mutate(values.user2FBKey, { onSuccess: () => toggle?.() });
     },
   });
 
@@ -48,17 +40,20 @@ export default function UserRequest({ usersToConnect, otherUser, toggle }: Props
           onBlur={formik.handleBlur}
         >
           <option value="">Select a user</option>
-          {Object.values(usersToConnect).map((option) => (
+          {usersToConnect.map((option) => (
             <option key={option.uid} value={option.uid}>
-              {option.name}
+              {option.name || 'Unnamed user'}
             </option>
           ))}
         </select>
         {formik.touched.user2FBKey && formik.errors.user2FBKey && (
           <p className="field-error">{formik.errors.user2FBKey}</p>
         )}
+        {createUserJoin.error && <p className="field-error">{createUserJoin.error.message}</p>}
       </div>
-      <Button type="submit">Submit</Button>
+      <Button type="submit" disabled={createUserJoin.isLoading}>
+        Submit
+      </Button>
     </form>
   );
 }

@@ -1,28 +1,21 @@
-import { useMemo } from 'react';
 import LinkUserCard from './Cards/LinkUserCard';
 import UserRequest from './Forms/UserRequest';
 import Loader from './Loader';
 import AppModal from './AppModal';
 import { useAppContext } from '../context/AppContext';
-import { useAllUsers } from '../data/useUserData';
+import { useLinkCandidates } from '../data/useUserData';
 
 export default function UserJoin() {
-  const { user, joinedUser } = useAppContext();
-  const { data: users, isLoading } = useAllUsers();
-
-  const usersToConnect = useMemo(
-    () => (users ? Object.values(users).filter((u) => u.uid !== (user as any)?.uid) : []),
-    [users, user],
-  );
-
-  if (isLoading) return <Loader />;
+  const { joinedUser } = useAppContext();
+  const { data: candidates = [], isLoading } = useLinkCandidates();
 
   if (joinedUser) return <LinkUserCard />;
+  if (isLoading) return <Loader />;
 
   return (
     <AppModal title={'Link User'} buttonLabel={'Link User'}>
-      {usersToConnect ? (
-        <UserRequest usersToConnect={usersToConnect} joinedUser={joinedUser} />
+      {candidates.length ? (
+        <UserRequest usersToConnect={candidates} />
       ) : (
         'There are not any users to connect with'
       )}
