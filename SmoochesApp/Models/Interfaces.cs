@@ -7,7 +7,8 @@ public interface ITimestamped
     DateTime UpdatedAt { get; set; }
 }
 
-/// <summary>Entities keyed to a Firebase Auth uid (the cross-entity join key).</summary>
+/// <summary>Entities keyed to a user uid (the cross-entity join key): the Entra oid, or a
+/// legacy Firebase uid for an account that has not signed in through Entra yet.</summary>
 public interface IHasUid
 {
     string Uid { get; set; }
