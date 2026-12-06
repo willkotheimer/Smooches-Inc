@@ -12,7 +12,8 @@ public class ReviewsController : ControllerBase
     private readonly IReviewService _service;
     public ReviewsController(IReviewService service) => _service = service;
 
-    // GET /api/reviews?uid=xxx  -> all, or only reviews written by that uid
+    // GET /api/reviews?uid=xxx  -> reviews written by that uid (you or your partner only);
+    //   no uid -> yours and your partner's
     [HttpGet]
     public async Task<ActionResult<List<Review>>> GetAll([FromQuery] string? uid) =>
         await _service.GetAllAsync(uid);

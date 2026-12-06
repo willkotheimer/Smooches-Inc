@@ -9,10 +9,13 @@ post {
   body: json
 }
 
+headers {
+  Authorization: Bearer {{token}}
+}
+
 body:json {
   {
     "servicesKey": "",
-    "uid": "bruno-uid",
     "name": "Bruno task",
     "description": "created by bruno",
     "offerDescription": ""

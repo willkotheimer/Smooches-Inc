@@ -1,0 +1,13 @@
+meta {
+  name: No token - rejected
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/services
+}
+
+assert {
+  res.status: eq 401
+}

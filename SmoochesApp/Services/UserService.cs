@@ -1,48 +1,48 @@
-using SmoochesApp.Dtos;
-using SmoochesApp.Helpers;
+using SmoochesApp.Auth;
 using SmoochesApp.Models;
 using SmoochesApp.Repositories;
 
 namespace SmoochesApp.Services;
 
+/// <summary>What other users may know about someone: never their email.</summary>
+public record UserSummary(string Uid, string? Name);
+
+/// <summary>The caller's partner link (pending or confirmed) with the other person resolved.</summary>
+public record LinkView(UserJoin? Join, UserSummary? Partner);
+
 public interface IUserService
 {
-    Task<List<User>> GetAllAsync(string? uid);
-    Task<User?> GetByKeyAsync(string key);
-    Task<User> CreateAsync(User input);
-    Task<User?> UpdateAsync(string key, UserUpdateDto changes);
-    Task<bool> DeleteAsync(string key);
+    Task<User?> GetMeAsync();
+
+    Task<LinkView> GetLinkAsync();
 }
 
 public class UserService : IUserService
 {
-    private readonly IUserRepository _repo;
-    public UserService(IUserRepository repo) => _repo = repo;
+    private readonly IUserRepository _users;
+    private readonly IUserJoinRepository _joins;
+    private readonly ICurrentUser _me;
 
-    public Task<List<User>> GetAllAsync(string? uid) =>
-        string.IsNullOrEmpty(uid) ? _repo.GetAllAsync() : _repo.GetByUidAsync(uid);
-
-    public Task<User?> GetByKeyAsync(string key) => _repo.GetByKeyAsync(key);
-
-    public Task<User> CreateAsync(User input)
+    public UserService(IUserRepository users, IUserJoinRepository joins, ICurrentUser me)
     {
-        input.UsersKey = IdKeyHelper.EnsureKey(input.UsersKey);
-        return _repo.AddAsync(input);
+        _users = users;
+        _joins = joins;
+        _me = me;
     }
 
-    public async Task<User?> UpdateAsync(string key, UserUpdateDto changes)
-    {
-        var entity = await _repo.GetByKeyAsync(key);
-        if (entity is null) return null;
-        changes.ApplyTo(entity);
-        return await _repo.UpdateAsync(entity);
-    }
+    public async Task<User?> GetMeAsync() =>
+        (await _users.GetByUidAsync(_me.Uid)).FirstOrDefault();
 
-    public async Task<bool> DeleteAsync(string key)
+    public async Task<LinkView> GetLinkAsync()
     {
-        var entity = await _repo.GetByKeyAsync(key);
-        if (entity is null) return false;
-        await _repo.DeleteAsync(entity);
-        return true;
+        var me = _me.Uid;
+        var joins = await _joins.GetByUidAsync(me);
+        // Prefer a confirmed link; otherwise the (single) pending one.
+        var join = joins.FirstOrDefault(j => j.Confirm) ?? joins.FirstOrDefault();
+        if (join is null) return new LinkView(null, null);
+
+        var partnerUid = join.User1FBKey == me ? join.User2FBKey : join.User1FBKey;
+        var partner = partnerUid is null ? null : (await _users.GetByUidAsync(partnerUid)).FirstOrDefault();
+        return new LinkView(join, partner is null ? null : new UserSummary(partner.Uid, partner.Name));
     }
 }

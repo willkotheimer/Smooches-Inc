@@ -1,26 +1,17 @@
-import React, { Component } from 'react';
-import firebase from 'firebase/app';
-import 'firebase/auth';
-import googleImage from './Sign-in-with-Google.png';
+import Button from '../ui/Button';
+import { signIn } from '../auth/session';
 
-export default class Auth extends Component {
-  loginClickEvent = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const provider = new firebase.auth.GoogleAuthProvider();
-    firebase.auth().signInWithPopup(provider);
-  };
-
-  render() {
-    return (
-      <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <p className="text-muted">Sign in to get started</p>
-        <button
-          onClick={this.loginClickEvent}
-          className="rounded-card transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-accent/50"
-        >
-          <img src={googleImage} alt="Sign in with Google" />
-        </button>
-      </div>
-    );
-  }
+/** Signed-out screen. Entra's hosted page handles email, one-time code and sign-up. */
+export default function Auth() {
+  return (
+    <div className="flex flex-col items-center gap-3 py-8 text-center">
+      <p className="text-muted">Sign in to get started</p>
+      <Button onClick={() => signIn()}>
+        <i className="fa-solid fa-right-to-bracket" aria-hidden /> Sign in
+      </Button>
+      <p className="max-w-xs text-xs text-muted">
+        New here? The same button creates your account with just your email.
+      </p>
+    </div>
+  );
 }

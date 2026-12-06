@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,26 @@ public class SmoochesWebAppFactory : WebApplicationFactory<Program>
             foreach (var descriptor in toRemove) services.Remove(descriptor);
 
             services.AddDbContext<SmoochesDbContext>(options => options.UseInMemoryDatabase(_dbName));
+
+            // Replace Entra JWT bearer with a header-driven test scheme (see TestAuthHandler).
+            services.AddAuthentication(o =>
+                {
+                    o.DefaultScheme = TestAuthHandler.Scheme;
+                    o.DefaultAuthenticateScheme = TestAuthHandler.Scheme;
+                    o.DefaultChallengeScheme = TestAuthHandler.Scheme;
+                })
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.Scheme, _ => { });
         });
+    }
+
+    /// <summary>A client that calls the API as the given user (oid), optionally with an email claim.</summary>
+    public HttpClient ClientAs(string oid, string? email = null, string? name = null)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.OidHeader, oid);
+        if (email is not null) client.DefaultRequestHeaders.Add(TestAuthHandler.EmailHeader, email);
+        if (name is not null) client.DefaultRequestHeaders.Add(TestAuthHandler.NameHeader, name);
+        return client;
     }
 
     // Seed after the host (and its real DI) is built, so we write to the same store.
@@ -54,6 +74,8 @@ public static class TestData
 {
     public const string User1Uid = "uid-user-1";
     public const string User2Uid = "uid-user-2";
+    // An outsider: signed in, but not linked to users 1/2. Must never see their data.
+    public const string User3Uid = "uid-user-3";
 
     public static void Seed(SmoochesDbContext db)
     {
@@ -61,11 +83,13 @@ public static class TestData
 
         db.Users.AddRange(
             new User { UsersKey = "user-1", Uid = User1Uid, Name = "William", Email = "w@example.com" },
-            new User { UsersKey = "user-2", Uid = User2Uid, Name = "Rachel", Email = "r@example.com" });
+            new User { UsersKey = "user-2", Uid = User2Uid, Name = "Rachel", Email = "r@example.com" },
+            new User { UsersKey = "user-3", Uid = User3Uid, Name = "Outsider", Email = "o@example.com" });
 
         db.Services.AddRange(
             new Service { ServicesKey = "svc-1", Uid = User1Uid, Name = "Bring coffee", Description = "hot" },
-            new Service { ServicesKey = "svc-2", Uid = User2Uid, Name = "Do dishes", Description = "all of them" });
+            new Service { ServicesKey = "svc-2", Uid = User2Uid, Name = "Do dishes", Description = "all of them" },
+            new Service { ServicesKey = "svc-3", Uid = User3Uid, Name = "Outsider task", Description = "private" });
 
         db.Todos.Add(new ToDo
         {

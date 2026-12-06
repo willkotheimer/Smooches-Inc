@@ -1,7 +1,7 @@
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import getUser from '../../helpers/data/authData';
 import Button from '../../ui/Button';
+import { useAppContext } from '../../context/AppContext';
 import { useCreateReview } from '../../data/useReviewData';
 import type { Review, ToDo } from '../../types';
 
@@ -23,6 +23,7 @@ const validationSchema = Yup.object({
 const starOptions = ['1', '2', '3', '4', '5'];
 
 export default function ReviewForm({ toDoId, taskid, toDo, review, onUpdate, toggle }: Props) {
+  const { userKey } = useAppContext();
   const createReview = useCreateReview();
 
   const formik = useFormik<Review>({
@@ -34,7 +35,7 @@ export default function ReviewForm({ toDoId, taskid, toDo, review, onUpdate, tog
       reviewsKey: toDo?.todosKey || '',
       reviewText: review?.reviewText || '',
       reviewStars: review?.reviewStars || '',
-      uid: getUser(),
+      uid: userKey, // display only; the API records the review as the caller
     },
     validationSchema,
     onSubmit: (values) => {

@@ -1,7 +1,7 @@
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import getUser from '../../helpers/data/authData';
 import Button from '../../ui/Button';
+import { useAppContext } from '../../context/AppContext';
 import { useCreateService, useUpdateService } from '../../data/useServiceData';
 import { servicePresets } from '../../data/servicePresets';
 import type { Service } from '../../types';
@@ -19,6 +19,7 @@ const validationSchema = Yup.object({
 });
 
 export default function ServiceForm({ service, onUpdate, toggle }: Props) {
+  const { userKey } = useAppContext();
   const createService = useCreateService();
   const updateService = useUpdateService();
 
@@ -27,7 +28,7 @@ export default function ServiceForm({ service, onUpdate, toggle }: Props) {
     initialValues: {
       servicesKey: service?.servicesKey || '',
       name: service?.name || '',
-      uid: service?.uid || getUser(),
+      uid: service?.uid || userKey, // display only; the API owns it as the caller
       description: service?.description || '',
       offerDescription: service?.offerDescription || '',
       active: service?.active ?? true,

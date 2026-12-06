@@ -8,6 +8,10 @@ delete {
   url: {{baseUrl}}/services/{{servicesKey}}
 }
 
+headers {
+  Authorization: Bearer {{token}}
+}
+
 assert {
   res.status: eq 204
 }

@@ -7,8 +7,7 @@ import { useCreateToDo } from '../data/useTodoData';
 import type { ToDo } from '../types';
 
 export default function RequestServicePage() {
-  const { user, otherKey } = useAppContext();
-  const uid = (user as any)?.uid;
+  const { otherKey } = useAppContext();
 
   // Partner only sees the tasks the owner has activated (offered).
   const { data: services = {}, isLoading } = useUserServices(otherKey, true);
@@ -20,9 +19,8 @@ export default function RequestServicePage() {
   const submitOrder = () => {
     const dateTime = new Date();
     Object.keys(order).forEach((key) => {
+      // The API sets requesterId (you) and uid (your partner) from your token.
       const todo = {
-        requesterId: `${uid}`,
-        uid: `${otherKey}`,
         taskId: `${key}`,
         status: 'pending',
         reviewId: '',
