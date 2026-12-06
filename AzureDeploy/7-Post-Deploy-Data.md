@@ -1,6 +1,6 @@
 # 7 — Post-Deploy Data Tasks
 
-[← 6 Auth](6-Auth-Entra-Google.md) · [Index](README.md)
+[← 6 Auth](6-Auth-Entra.md) · [Index](README.md)
 
 ## Schema changes (no ORM migrations)
 This app applies SQL by hand, not via EF migrations. When the schema changes:
@@ -9,20 +9,23 @@ This app applies SQL by hand, not via EF migrations. When the schema changes:
 - **Apply to every environment** (local + Azure) **before** the code that reads the new column deploys.
   Nothing in the pipeline runs these automatically — you apply them ([3](3-SQL-Database.md)).
 
-## Identity relink (when we move off Firebase → Entra)
-Existing rows key users by the Firebase `uid`. On first Entra sign-in, link the new identity:
-- New stable key = the token's **object id** (`oid` / MSAL `localAccountId`).
-- Match the existing `Users` row by **email**, then set its key column to the new id; only create a new
-  row if no email match. Make it **idempotent** (skip if already linked). Trigger it once an account is
-  present (a `LOGIN_SUCCESS` handler / auth context).
+## Identity relink (built in phase 1)
+Existing rows key users by their old Firebase `uid`. The API relinks automatically on each user's
+**first Entra sign-in** (`POST /api/me/provision`, see `SmoochesApp/Services/UserProvisioningService.cs`):
+- The new key is the token's **object id** (`oid`). `Users.Uid` and every reference to it (services,
+  orders as assignee and as requester, reviews, partner links) are rewritten to it in one transaction.
+  The old uid is kept in `Users.LegacyFirebaseUid`.
+- The match is by the **verified `email` claim in the access token**, never by anything the client sends.
+- It's idempotent: an account already keyed by its oid is just returned.
+- It refuses to guess: if two old users share an email, it creates a fresh account and logs a warning.
 
-Our data model already made this easier: entity keys are per-entity (`usersKey`, etc.) and `uid` is the
-cross-entity join key — the relink updates the user's identity key, not every reference.
+Note: the relink rewrites every reference, not just the user row. `uid` is the cross-entity join key,
+which is why `02-entra-relink.sql` makes `FK_Services_Users` cascade on update.
 
 ## Duplicate-record gotcha
 A database copied between environments can carry **duplicate users for the same email** (one with data,
-one empty). Prefer the record that actually owns data when linking; if a wrong link happens, fix with SQL
-(move the new key onto the data-owning row, neutralize the empty duplicate), then re-check with a
+one empty). Run the pre-flight query at the top of `02-entra-relink.sql` first. If it returns rows,
+delete or re-email the empty duplicate **before** that person signs in, then re-check with a
 `SELECT ... WHERE Email = '<email>'`.
 
 ## Verify

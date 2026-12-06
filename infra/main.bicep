@@ -32,11 +32,11 @@ param sqlDatabaseName string = 'Smooches'
 @description('App Service plan SKU. B1 is the cheapest always-on tier; F1 (Free) also works for a demo.')
 param appServiceSku string = 'B1'
 
-// --- Optional Entra External ID auth settings (leave blank until auth is wired) ---
-@description('Entra authority, e.g. https://<sub>.ciamlogin.com/<tenantId>/v2.0 (blank = auth not enforced).')
+// --- Entra External ID auth settings (required: the API refuses to start without them) ---
+@description('Entra authority, e.g. https://<sub>.ciamlogin.com/<tenantId>/v2.0. Passed by deploy.yml from repo variables.')
 param entraAuthority string = ''
 
-@description('Entra API audience, e.g. api://<spaClientId> (blank = auth not enforced).')
+@description('Entra API audience, e.g. api://<clientId>. Passed by deploy.yml from repo variables.')
 param entraAudience string = ''
 
 var suffix = uniqueString(resourceGroup().id)

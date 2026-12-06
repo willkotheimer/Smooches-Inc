@@ -1,36 +1,35 @@
 meta {
-  name: Users - create (owner)
+  name: Me - provision (find-or-create the signed-in user)
   type: http
   seq: 2
 }
 
 post {
-  url: {{baseUrl}}/users
+  url: {{baseUrl}}/me/provision
   body: json
+}
+
+headers {
+  Authorization: Bearer {{token}}
 }
 
 body:json {
   {
-    "usersKey": "",
-    "uid": "bruno-uid",
-    "name": "Bruno Owner",
-    "email": "bruno@example.com",
-    "image": "",
-    "lastSignInTime": ""
+    "name": "Bruno Owner"
   }
 }
 
 script:post-response {
-  bru.setVar("usersKey", res.body.usersKey);
+  bru.setVar("myUid", res.body.uid);
 }
 
 assert {
-  res.status: eq 201
+  res.status: eq 200
 }
 
 tests {
-  test("owner user created with a key", function () {
+  test("returns the caller, keyed by their Entra oid", function () {
     expect(res.body.usersKey).to.be.a("string").and.not.empty;
-    expect(res.body.uid).to.equal("bruno-uid");
+    expect(res.body.uid).to.be.a("string").and.not.empty;
   });
 }

@@ -9,6 +9,10 @@ patch {
   body: json
 }
 
+headers {
+  Authorization: Bearer {{token}}
+}
+
 body:json {
   {
     "name": "Bruno task (renamed)"

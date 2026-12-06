@@ -3,8 +3,8 @@
 [Index](README.md) · Next: [2 — Partner invite codes](2-Partner-Invite-Codes.md)
 
 Replace Firebase Google sign-in with **Microsoft Entra External ID, email only**. The API stops trusting
-client-sent `uid`s. This phase replaces [AzureDeploy/6-Auth-Entra-Google.md](../AzureDeploy/6-Auth-Entra-Google.md);
-rewrite that doc as part of this PR.
+client-sent `uid`s. This phase replaced the old Google-based auth doc with
+[AzureDeploy/6-Auth-Entra.md](../AzureDeploy/6-Auth-Entra.md), the step-by-step setup and test runbook.
 
 Reference implementation: Household:
 - `HouseHoldApp/Startup.cs` (JWT bearer setup)
@@ -85,16 +85,19 @@ learns who is calling.
 **Users.Uid becomes the Entra oid.** Every table already joins on `Uid` (string), so no foreign-key
 changes are needed. The relink just rewrites the old Firebase uid to the oid.
 
-**Drop client-supplied identity from every controller:**
+**Drop client-supplied identity from every controller.** As built, the existing routes stay and
+the server scopes them. That's just as safe, with far less client churn. `IAccessScope` = the caller
+plus their **confirmed** partner.
 
-| Before | After |
+| Endpoint | As built |
 |---|---|
-| `GET /api/users` (everyone) | **Removed.** `GET /api/me`, plus `GET /api/partner` in phase 2 |
-| `GET /api/services?uid=X` | `GET /api/services/mine`, `GET /api/services/partner` (active only) |
-| `GET /api/todos?uid=X` | `GET /api/todos/assigned` (to me), `GET /api/todos/requested` (by me) |
-| `GET /api/reviews?uid=X` | `GET /api/reviews/mine`, `GET /api/reviews/partner` |
-| Body `uid` / `requesterId` on create | Ignored. The server sets them from `ICurrentUser` (and the partner). |
-| `PATCH/DELETE /{id}` | Allowed only if the row belongs to the caller (or, for todos, the caller is the requester or assignee). Otherwise **404**, never 403. |
+| `GET /api/users` (was everyone, with emails) | **Transitional:** name + uid only, excluding you. Feeds the old link picker. Removed in phase 2. User create/edit/delete are gone; sign-in provisions. |
+| `GET /api/me`, `GET /api/me/link`, `POST /api/me/provision` | New. Who am I, my partner link, and find-or-create/relink. |
+| `GET /api/services` / `todos` / `reviews` (no `uid`) | Only yours and your partner's, never everyone's. |
+| `…?uid=X` | Only if X is you or your partner. Anyone else's gets an empty list. |
+| Body `uid` / `requesterId` on create | Ignored. The server sets them (a todo goes from you to your partner, and only for their **active** services). |
+| `PATCH/DELETE /{id}` | Only your own rows (for todos, either participant). Otherwise **404**. Identity fields were removed from the PATCH DTOs. |
+| `/api/userjoins` | Only links you're part of. You're always the requester. Only the invitee can confirm. |
 
 Put the ownership checks in the **services**, not the controllers, so they get unit-tested the same way
 `ServiceServiceTests` and `ToDoServiceTests` already are.

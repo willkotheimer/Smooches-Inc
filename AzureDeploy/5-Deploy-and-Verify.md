@@ -1,6 +1,6 @@
 # 5 — Deploy & Verify
 
-[← 4 GitHub Actions](4-GitHub-Actions-CICD.md) · [Index](README.md) · Next: [6 — Auth](6-Auth-Entra-Google.md)
+[← 4 GitHub Actions](4-GitHub-Actions-CICD.md) · [Index](README.md) · Next: [6 — Auth](6-Auth-Entra.md)
 
 ## Deploy
 1. Confirm the foundation exists ([2](2-Provision-Infrastructure.md)) and the GitHub secrets/vars are set ([4](4-GitHub-Actions-CICD.md)).
@@ -25,6 +25,5 @@
 
 ## Notes
 - Re-running just the **failed job** is faster than the whole workflow.
-- Auth still runs on **Firebase** at this point — if sign-in fails on the prod domain, authorize the
-  Static Web App domain in Firebase (Authentication → Settings → Authorized domains). The Entra/Google
-  swap is [6](6-Auth-Entra-Google.md).
+- Sign-in is **Entra External ID** ([6](6-Auth-Entra.md)). If it fails on the prod domain, add the
+  Static Web App URL as a SPA redirect URI on the Entra app registration.

@@ -4,8 +4,9 @@
 
 ## Goal
 The Bicep creates an **empty** Azure SQL database named `Smooches`. This app has **no EF migrations** —
-the schema lives in [`Smooches.UI/sql/01-create-database.sql`](../Smooches.UI/sql/01-create-database.sql).
-You must apply it to the Azure database before the API can read/write.
+the schema lives in [`Smooches.UI/sql/01-create-database.sql`](../Smooches.UI/sql/01-create-database.sql),
+plus [`02-entra-relink.sql`](../Smooches.UI/sql/02-entra-relink.sql) (Entra relink columns + cascading
+FK; safe to re-run). Apply **01 then 02** to the Azure database before the API can read/write.
 
 > **Schema before code.** If the API deploys before the tables exist, every request fails with
 > "Invalid object name 'dbo.Services'". Apply the schema **before or right after** the first deploy.
@@ -37,5 +38,6 @@ you can insert a couple of rows by hand. (The local dev seeder loads `seed-data.
 demo data is not published to prod by default.)
 
 ## Verify
-- The `Smooches` database shows the tables (`Users`, `Services`, `Todos`, `Reviews`, `UserJoins`).
+- The `Smooches` database shows the tables (`Users`, `Services`, `Todos`, `Reviews`, `UserJoins`), and
+  `Users` has the `LegacyFirebaseUid` / `RelinkedAt` columns from `02`.
 - `GET https://<apiUrl>/api/health` returns ok; `GET /api/services` returns `[]` (empty, not a 500).

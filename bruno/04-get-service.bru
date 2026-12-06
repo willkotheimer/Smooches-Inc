@@ -8,6 +8,10 @@ get {
   url: {{baseUrl}}/services/{{servicesKey}}
 }
 
+headers {
+  Authorization: Bearer {{token}}
+}
+
 assert {
   res.status: eq 200
 }
@@ -15,6 +19,6 @@ assert {
 tests {
   test("returns the created service", function () {
     expect(res.body.name).to.equal("Bruno task");
-    expect(res.body.uid).to.equal("bruno-uid");
+    expect(res.body.uid).to.equal(bru.getVar("myUid")); // owned by the caller
   });
 }

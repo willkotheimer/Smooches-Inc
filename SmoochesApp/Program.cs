@@ -20,7 +20,8 @@ if (!builder.Environment.IsEnvironment("Testing") &&
     (string.IsNullOrWhiteSpace(entraAuthority) || string.IsNullOrWhiteSpace(entraAudience)))
 {
     throw new InvalidOperationException(
-        "Entra:Authority and Entra:Audience must be set (user secrets locally, app settings in Azure). " +
+        "Entra:Authority and Entra:Audience must be set (SmoochesApp/appsettings.Development.json locally, " +
+        "App Service settings in Azure). " +
         "See AzureDeploy/6-Auth-Entra.md.");
 }
 

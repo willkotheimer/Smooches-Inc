@@ -12,7 +12,7 @@ generic playbook to match what we actually build and deploy.)
 | **Database** | schema in `Smooches.UI/sql/01-create-database.sql` | **Azure SQL Database** |
 | **IaC** | [`infra/main.bicep`](../infra/main.bicep) | — |
 | **CI/CD** | [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | **GitHub Actions** |
-| **Auth** | Firebase today → Entra External ID + Google *(deferred)* | Microsoft Entra External ID |
+| **Auth** | Entra External ID, email sign-in only (no Google) | Microsoft Entra External ID (dedicated tenant) |
 
 **Not used here:** Azure Storage/Blob (no file uploads), Azure DevOps (we use GitHub
 Actions), Key Vault (secrets are GitHub secrets for now — Key Vault is a later hardening step).
@@ -24,13 +24,13 @@ Actions), Key Vault (secrets are GitHub secrets for now — Key Vault is a later
 3. [SQL database (apply the schema)](3-SQL-Database.md)
 4. [GitHub Actions CI/CD](4-GitHub-Actions-CICD.md)
 5. [Deploy & verify](5-Deploy-and-Verify.md)
-6. [Auth: Entra External ID + Google](6-Auth-Entra-Google.md) — **deferred; not required to publish**
+6. [Auth: Entra External ID (email sign-in)](6-Auth-Entra.md) — **required**: no one can sign in without it
 7. [Post-deploy data tasks](7-Post-Deploy-Data.md)
 
 ## Resource checklist (what you create where)
 
-You asked "which resources, and where." Here's the full list. **You already run another
-Azure app that uses Entra + Google — reuse that tenant** to skip most of step 6.
+You asked "which resources, and where." Here's the full list. Auth uses a **dedicated** External ID
+tenant (not Viziwork's; see [6](6-Auth-Entra.md)).
 
 ### In the Azure Portal / CLI (one-time)
 - [ ] **Resource group** (e.g. `smooches-rg`) in your subscription.
@@ -39,8 +39,8 @@ Azure app that uses Entra + Google — reuse that tenant** to skip most of step 
       for GitHub OIDC, and **Contributor** on the resource group. This is what the workflow logs in as.
 - [ ] Everything else — **App Service plan + Web App, Azure SQL server + database, Static Web App** —
       is created by **Bicep**, not by hand.
-- [ ] *(Deferred, auth)* Reuse your existing **Entra External ID tenant** + **Google federation**; add one
-      new **SPA app registration** for Smooches. See [6](6-Auth-Entra-Google.md).
+- [ ] **Entra External ID tenant** (new, dedicated) with an email-only user flow and one **SPA app
+      registration** for Smooches. See [6](6-Auth-Entra.md).
 
 ### In GitHub (repo → Settings → Secrets and variables → Actions)
 **Secrets**
@@ -52,9 +52,10 @@ Azure app that uses Entra + Google — reuse that tenant** to skip most of step 
 
 **Variables**
 - [ ] `AZURE_RESOURCE_GROUP` — e.g. `smooches-rg`
+- [ ] `ENTRA_TENANT_SUBDOMAIN`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` — see [6](6-Auth-Entra.md)
 
 The Static Web Apps deploy token and the API URL are **fetched/computed inside the workflow**, so
-they are *not* stored as secrets. SPA build values (`VITE_API_BASE_URL`, later the auth `VITE_*`) are
+they are *not* stored as secrets. SPA build values (`VITE_API_BASE_URL`, the `VITE_ENTRA_*`) are
 injected at build time from Bicep outputs / repo variables — never secrets.
 
 ## Publish-today path (happy path)
@@ -62,8 +63,9 @@ injected at build time from Bicep outputs / repo variables — never secrets.
 1. Create the resource group + register providers ([2](2-Provision-Infrastructure.md)).
 2. Create the deploy service principal + GitHub OIDC federated credential; set the GitHub secrets/vars above ([4](4-GitHub-Actions-CICD.md)).
 3. Push to `main` → the workflow runs Bicep (provisions everything), deploys the API and SPA.
-4. Apply the SQL schema to the new Azure SQL database ([3](3-SQL-Database.md)) — **required before the API returns data**.
-5. Verify ([5](5-Deploy-and-Verify.md)). Auth migration to Entra/Google comes later ([6](6-Auth-Entra-Google.md)).
+4. Apply the SQL schema (`01`, then `02`) to the new Azure SQL database ([3](3-SQL-Database.md)) — **required before the API returns data**.
+5. Set up Entra sign-in ([6](6-Auth-Entra.md)) — **required before anyone can sign in**.
+6. Verify ([5](5-Deploy-and-Verify.md)).
 
 ## Principles (worth keeping)
 
