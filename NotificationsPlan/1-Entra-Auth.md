@@ -91,13 +91,13 @@ plus their **confirmed** partner.
 
 | Endpoint | As built |
 |---|---|
-| `GET /api/users` (was everyone, with emails) | **Transitional:** name + uid only, excluding you. Feeds the old link picker. Removed in phase 2. User create/edit/delete are gone; sign-in provisions. |
+| `GET /api/users` (was everyone, with emails) | **Removed**, along with the "pick a user" dropdown and user create/edit/delete. Sign-in provisions users. |
 | `GET /api/me`, `GET /api/me/link`, `POST /api/me/provision` | New. Who am I, my partner link, and find-or-create/relink. |
 | `GET /api/services` / `todos` / `reviews` (no `uid`) | Only yours and your partner's, never everyone's. |
 | `…?uid=X` | Only if X is you or your partner. Anyone else's gets an empty list. |
 | Body `uid` / `requesterId` on create | Ignored. The server sets them (a todo goes from you to your partner, and only for their **active** services). |
 | `PATCH/DELETE /{id}` | Only your own rows (for todos, either participant). Otherwise **404**. Identity fields were removed from the PATCH DTOs. |
-| `/api/userjoins` | Only links you're part of. You're always the requester. Only the invitee can confirm. |
+| `/api/userjoins` | Only links you're part of. **No create endpoint:** until phase 2, couples are linked by hand with `sql/manual-link-partners.sql`. Only the invitee can confirm a pending link. Either person can unlink. |
 
 Put the ownership checks in the **services**, not the controllers, so they get unit-tested the same way
 `ServiceServiceTests` and `ToDoServiceTests` already are.

@@ -104,8 +104,10 @@ so don't turn it off.
       services, orders and reviews appear. In SQL, that user's `Uid` is now a GUID and
       `LegacyFirebaseUid` holds the old Firebase uid.
 - [ ] **New user:** sign in with a fresh email in a private window. You get an empty account.
-- [ ] **Partner link:** from one account, link to the other (Link accounts). From the other, Connect.
-      Each now sees the other's offered services and can place an order.
+- [ ] **Partner link (by hand until phase 2):** set both emails in
+      [`Smooches.UI/sql/manual-link-partners.sql`](../Smooches.UI/sql/manual-link-partners.sql) and run
+      it, then refresh both windows. Each now sees the other's offered services and can place an order.
+      The Link accounts page shows the link, and says "Not linked yet" for an unlinked account.
 - [ ] **Isolation:** a third account sees none of the couple's data.
 - [ ] **Sign out** returns you to the sign-in screen.
 - [ ] Without a token, `curl http://localhost:5221/api/services` returns **401** and `/api/health`

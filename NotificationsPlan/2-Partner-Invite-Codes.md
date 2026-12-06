@@ -2,8 +2,13 @@
 
 [← 1 Entra auth](1-Entra-Auth.md) · [Index](README.md) · Next: [3 — SignalR notifications](3-SignalR-Notifications.md)
 
-Replace `UserJoins` and the "browse every user" picker with Viziwork's **capability invite code**
-handshake. Household has a household (many members). Smooches has a **couple**: each user has at most
+Replace `UserJoins` with Viziwork's **capability invite code** handshake. Phase 1 already removed the
+"browse every user" picker, so until this phase ships, couples are linked by hand
+(`sql/manual-link-partners.sql`).
+
+**No email infrastructure needed.** As in Household, the code is shown on screen and shared however
+the inviter likes: copy, the phone's share sheet, or a text. Nothing is sent by the server. Emailing
+the code is an optional later add-on (Azure Communication Services Email), not a prerequisite. Household has a household (many members). Smooches has a **couple**: each user has at most
 one partner.
 
 Reference implementation: Household:

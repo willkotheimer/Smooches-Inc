@@ -39,7 +39,6 @@ public class SmoochesApiTests : IClassFixture<SmoochesWebAppFactory>
     [InlineData("/api/todos")]
     [InlineData("/api/reviews")]
     [InlineData("/api/userjoins")]
-    [InlineData("/api/users")]
     [InlineData("/api/me")]
     public async Task Everything_else_requires_a_token(string url)
     {
@@ -201,14 +200,15 @@ public class SmoochesApiTests : IClassFixture<SmoochesWebAppFactory>
     // ----------------------------------------------------- users and links
 
     [Fact]
-    public async Task User_directory_excludes_me_and_hides_emails()
+    public async Task No_endpoint_lists_users_and_links_cant_be_created_via_the_api()
     {
-        var raw = await _user1.GetStringAsync("/api/users");
-        var users = await _user1.GetFromJsonAsync<List<UserSummary>>("/api/users");
+        // The old "pick a user" directory is gone (it leaked everyone's name/email).
+        var users = await _user1.GetAsync("/api/users");
+        Assert.Equal(HttpStatusCode.NotFound, users.StatusCode);
 
-        Assert.DoesNotContain(users!, u => u.Uid == TestData.User1Uid);
-        Assert.Contains(users!, u => u.Uid == TestData.User2Uid);
-        Assert.DoesNotContain("@", raw); // no email addresses leave the server
+        // Until phase 2's invite codes, links are made by hand in SQL.
+        var create = await _user1.PostAsJsonAsync("/api/userjoins", new { user2FBKey = TestData.User3Uid });
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, create.StatusCode);
     }
 
     [Fact]

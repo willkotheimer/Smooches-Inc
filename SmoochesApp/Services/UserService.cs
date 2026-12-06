@@ -14,12 +14,6 @@ public interface IUserService
 {
     Task<User?> GetMeAsync();
 
-    /// <summary>
-    /// TRANSITIONAL (phase 1 only): everyone except the caller, name + uid only, for the
-    /// legacy "pick a user to link" form. Phase 2 replaces it with invite codes and removes it.
-    /// </summary>
-    Task<List<UserSummary>> GetDirectoryAsync();
-
     Task<LinkView> GetLinkAsync();
 }
 
@@ -38,15 +32,6 @@ public class UserService : IUserService
 
     public async Task<User?> GetMeAsync() =>
         (await _users.GetByUidAsync(_me.Uid)).FirstOrDefault();
-
-    public async Task<List<UserSummary>> GetDirectoryAsync()
-    {
-        var me = _me.Uid;
-        return (await _users.GetAllAsync())
-            .Where(u => u.Uid != me)
-            .Select(u => new UserSummary(u.Uid, u.Name))
-            .ToList();
-    }
 
     public async Task<LinkView> GetLinkAsync()
     {

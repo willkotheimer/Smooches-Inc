@@ -13,7 +13,6 @@ export const apiRoutes = {
   reviews: '/reviews',
   review: (key: string) => `/reviews/${key}`,
 
-  users: '/users', // transitional link-candidate list (phase 2 removes it)
 
   userJoins: '/userjoins',
   userJoin: (key: string) => `/userjoins/${key}`,
