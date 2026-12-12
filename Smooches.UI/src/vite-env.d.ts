@@ -1,20 +1,16 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  /** .NET API base, e.g. http://localhost:5221/api */
   readonly VITE_API_BASE_URL: string;
-  readonly VITE_API_KEY: string;
-  readonly VITE_AUTH_DOMAIN: string;
-  readonly VITE_DATABASE_URL: string;
-  readonly VITE_PROJECT_ID: string;
-  readonly VITE_STORAGE_BUCKET: string;
-  readonly VITE_MESSAGING_SENDER_ID: string;
-  readonly VITE_APP_ID: string;
-  readonly VITE_MEASUREMENT_ID: string;
+  /** Entra app registration (client) id */
+  readonly VITE_ENTRA_CLIENT_ID: string;
+  /** https://<tenant-subdomain>.ciamlogin.com/<tenant-id> */
+  readonly VITE_ENTRA_AUTHORITY: string;
+  /** api://<client-id>/access_as_user */
+  readonly VITE_ENTRA_API_SCOPE: string;
 }
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
-
-// re-base ships no type definitions.
-declare module 're-base';

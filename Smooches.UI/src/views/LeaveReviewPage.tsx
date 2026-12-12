@@ -1,7 +1,4 @@
-import { useEffect, useMemo } from 'react';
-import Rebase from 're-base';
-import firebase from 'firebase/app';
-import 'firebase/database';
+import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import ReviewTaskCard from '../Components/Cards/ReviewTaskCard';
 import Loader from '../Components/Loader';
@@ -15,7 +12,7 @@ import { useCompletedUnreviewed } from '../data/useTodoData';
 import type { Review } from '../types';
 
 export default function LeaveReviewPage() {
-  const { user, otherKey, joinedUserName } = useAppContext();
+  const { userKey, otherKey, partnerName } = useAppContext();
   const queryClient = useQueryClient();
 
   const { data: reviews = {}, isLoading: reviewsLoading } = useAllReviews();
@@ -29,29 +26,14 @@ export default function LeaveReviewPage() {
     const yours: Review[] = [];
     const theirs: Review[] = [];
     Object.values(reviews).forEach((item) => {
-      if (item.uid === (user as any)?.uid && (user as any)?.uid !== undefined) {
+      if (userKey && item.uid === userKey) {
         yours.push(item);
       } else {
         theirs.push(item);
       }
     });
     return { yourReviews: yours, theirReviews: theirs };
-  }, [reviews, user]);
-
-  // Realtime review listener is a subscription, so useEffect is needed. On a
-  // change it just invalidates the queries and lets React Query refetch.
-  useEffect(() => {
-    const base = Rebase.createClass(firebase.database());
-    const reviewRef = base.listenTo('review', {
-      context: {},
-      asArray: true,
-      then() {
-        queryClient.invalidateQueries(['reviews']);
-        queryClient.invalidateQueries(['completedUnreviewed']);
-      },
-    });
-    return () => base.removeBinding(reviewRef);
-  }, [queryClient]);
+  }, [reviews, userKey]);
 
   const redrawDom = () => {
     queryClient.invalidateQueries(['reviews']);
@@ -67,7 +49,7 @@ export default function LeaveReviewPage() {
           key={review.reviewsKey}
           previousReview={review}
           service={review.serviceid}
-          otherName={joinedUserName as string}
+          otherName={partnerName}
         />
       ));
 
@@ -80,7 +62,7 @@ export default function LeaveReviewPage() {
           key={review.reviewsKey}
           previousReview={review}
           service={review.serviceid}
-          otherName={joinedUserName as string}
+          otherName={partnerName}
         />
       ));
 

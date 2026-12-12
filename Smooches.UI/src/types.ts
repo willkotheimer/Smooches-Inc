@@ -1,7 +1,8 @@
-// Shared data models, derived from the Firebase Realtime Database export.
-// The `uid` field is the Firebase Auth UID and is the real cross-entity join key.
-// Each record's own push-id is exposed per entity as `<entity>Key`
-// (e.g. `servicesKey`), which the server uses as the document _id.
+// Shared data models (originally derived from the Firebase export).
+// `uid` is the cross-entity join key: the user's Entra object id (oid). Accounts
+// created before Entra keep their Firebase uid until their first Entra sign-in,
+// when the API relinks it. Each record's own id is exposed as `<entity>Key`
+// (e.g. `servicesKey`).
 
 export interface User {
   usersKey: string;
@@ -50,4 +51,16 @@ export interface UserJoin {
   user1FBKey: string;
   user2FBKey: string;
   confirm: boolean;
+}
+
+/** What anyone else may know about a user: never their email. */
+export interface UserSummary {
+  uid: string;
+  name: string | null;
+}
+
+/** GET /api/me/link: the caller's pending or confirmed partner link. */
+export interface LinkView {
+  join: UserJoin | null;
+  partner: UserSummary | null;
 }

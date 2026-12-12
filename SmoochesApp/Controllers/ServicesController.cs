@@ -13,7 +13,8 @@ public class ServicesController : ControllerBase
     public ServicesController(IServiceService service) => _service = service;
 
     // GET /api/services?uid=xxx&active=true
-    //   ?uid filters to one owner; ?active filters by offered state.
+    //   ?uid filters to one owner (you or your partner only); ?active filters by offered state.
+    //   No uid -> your and your partner's services. Anyone else's data reads as empty / 404.
     [HttpGet]
     public async Task<ActionResult<List<Service>>> GetAll(
         [FromQuery] string? uid, [FromQuery] bool? active) =>

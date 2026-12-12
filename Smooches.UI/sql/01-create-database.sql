@@ -28,7 +28,7 @@ GO
 /* ------------------------------- Users ------------------------------ */
 CREATE TABLE dbo.Users (
     UsersKey        NVARCHAR(64)   NOT NULL,
-    Uid             NVARCHAR(64)   NOT NULL,          -- Firebase Auth uid (join key)
+    Uid             NVARCHAR(64)   NOT NULL,          -- Entra oid (legacy rows: Firebase uid until relinked)
     Name            NVARCHAR(200)  NULL,
     Email           NVARCHAR(320)  NULL,
     Image           NVARCHAR(1024) NULL,
@@ -117,7 +117,8 @@ GO
    the offending constraint.
    ------------------------------------------------------------------- */
 ALTER TABLE dbo.Services WITH CHECK
-    ADD CONSTRAINT FK_Services_Users FOREIGN KEY (Uid) REFERENCES dbo.Users (Uid);
+    ADD CONSTRAINT FK_Services_Users FOREIGN KEY (Uid) REFERENCES dbo.Users (Uid)
+        ON UPDATE CASCADE; -- a first Entra sign-in relinks Users.Uid (see 02-entra-relink.sql)
 
 ALTER TABLE dbo.Todos WITH CHECK
     ADD CONSTRAINT FK_Todos_Services FOREIGN KEY (TaskId) REFERENCES dbo.Services (ServicesKey);

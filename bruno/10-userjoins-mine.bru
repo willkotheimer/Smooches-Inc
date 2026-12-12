@@ -1,0 +1,27 @@
+meta {
+  name: UserJoins - only my own links
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/userjoins
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("every link returned includes me", function () {
+    var me = bru.getVar("myUid");
+    expect(res.body).to.be.an("array");
+    res.body.forEach(function (j) {
+      expect([j.user1FBKey, j.user2FBKey]).to.include(me);
+    });
+  });
+}

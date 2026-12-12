@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function YourCheckout({ services, addToOrder, loading }: Props) {
-  const { otherName } = useAppContext();
+  const { partnerName } = useAppContext();
 
   const showServices = () =>
     Object.values(services).map((service) => (
@@ -32,7 +32,7 @@ export default function YourCheckout({ services, addToOrder, loading }: Props) {
       <p className="mb-2 text-sm text-muted">
         Your Smooches Inc Representative,{' '}
         <strong className="text-foreground">
-          {otherName[0]?.[1] && otherName[0][1].name.split(' ')[0]}
+          {partnerName.split(' ')[0]}
         </strong>
         , has authorized the following services:
       </p>

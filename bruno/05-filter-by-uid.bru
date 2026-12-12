@@ -5,7 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/services?uid=bruno-uid
+  url: {{baseUrl}}/services?uid={{myUid}}
+}
+
+headers {
+  Authorization: Bearer {{token}}
 }
 
 assert {
@@ -17,7 +21,7 @@ tests {
     expect(res.body).to.be.an("array");
     expect(res.body.length).to.be.at.least(1);
     res.body.forEach(function (s) {
-      expect(s.uid).to.equal("bruno-uid");
+      expect(s.uid).to.equal(bru.getVar("myUid"));
     });
   });
 }

@@ -1,0 +1,35 @@
+meta {
+  name: Me - provision (find-or-create the signed-in user)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/me/provision
+  body: json
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
+
+body:json {
+  {
+    "name": "Bruno Owner"
+  }
+}
+
+script:post-response {
+  bru.setVar("myUid", res.body.uid);
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns the caller, keyed by their Entra oid", function () {
+    expect(res.body.usersKey).to.be.a("string").and.not.empty;
+    expect(res.body.uid).to.be.a("string").and.not.empty;
+  });
+}

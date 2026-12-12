@@ -1,15 +1,15 @@
 import ServiceCard from './Cards/ServiceCard';
 import ServiceForm from './Forms/ServiceForm';
 import Loader from './Loader';
-import getUid from '../helpers/data/authData';
 import AppModal from './AppModal';
 import SectionHeading from '../ui/SectionHeading';
+import { useAppContext } from '../context/AppContext';
 import { useUserServices, useCreateService } from '../data/useServiceData';
 import { servicePresets } from '../data/servicePresets';
 import type { Service } from '../types';
 
 export default function YourInventory() {
-  const uid = getUid();
+  const { userKey: uid } = useAppContext();
   const { data: services = {}, isLoading, refetch } = useUserServices(uid);
   const createService = useCreateService();
 

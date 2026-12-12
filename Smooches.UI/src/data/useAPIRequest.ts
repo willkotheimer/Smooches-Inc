@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
+import { authHeader } from '../auth/session';
 
-// Express API base (MERN). e.g. http://localhost:4000/api
+// .NET API base, e.g. http://localhost:5221/api. Every call carries the signed-in
+// user's Entra access token; the API derives identity from it, never from the URL.
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
 interface RequestOptions {
@@ -13,7 +15,7 @@ export function useAPIRequest() {
     try {
       const response = await fetch(`${baseUrl}${url}`, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
       });
       if (!response.ok) {
         throw new Error('Network response was not ok');
@@ -35,7 +37,7 @@ export function useAPIRequest() {
       try {
         const response = await fetch(`${baseUrl}${url}`, {
           method,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
           ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
         });
         if (!response.ok) {

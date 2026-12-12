@@ -12,7 +12,8 @@ public class TodosController : ControllerBase
     private readonly IToDoService _service;
     public TodosController(IToDoService service) => _service = service;
 
-    // GET /api/todos?uid=xxx  -> all, or only todos owned by that uid
+    // GET /api/todos?uid=xxx  -> todos assigned to that uid (you or your partner only);
+    //   no uid -> todos assigned to you and your partner
     [HttpGet]
     public async Task<ActionResult<List<ToDo>>> GetAll([FromQuery] string? uid) =>
         await _service.GetAllAsync(uid);

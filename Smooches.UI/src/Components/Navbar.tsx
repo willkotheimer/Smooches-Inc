@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import firebase from 'firebase/app';
-import 'firebase/auth';
 import { Link, NavLink } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAppContext } from '../context/AppContext';
+import { signOut } from '../auth/session';
 
 // Primary destinations, shared by the desktop bar and the mobile hamburger.
 const primaryLinks = [
@@ -22,7 +22,11 @@ export default function MyNavbar() {
   const [menuOpen, setMenuOpen] = useState(false); // desktop account dropdown
   const [mobileOpen, setMobileOpen] = useState(false); // mobile hamburger panel
 
-  const logout = () => firebase.auth().signOut();
+  const queryClient = useQueryClient();
+  const logout = () => {
+    queryClient.clear(); // drop the previous user's cached data
+    signOut();
+  };
   const closeMenu = () => setMenuOpen(false);
   const closeMobile = () => setMobileOpen(false);
 
@@ -59,8 +63,8 @@ export default function MyNavbar() {
                 className="flex h-9 w-9 items-center justify-center rounded-card border border-line text-foreground hover:border-accent"
                 aria-label="More"
               >
-                {user.photoURL ? (
-                  <img src={user.photoURL} alt="" className="h-7 w-7 rounded-card object-cover" />
+                {user.image ? (
+                  <img src={user.image} alt="" className="h-7 w-7 rounded-card object-cover" />
                 ) : (
                   <i className="fa-solid fa-ellipsis-vertical" aria-hidden />
                 )}
@@ -71,9 +75,9 @@ export default function MyNavbar() {
                   {/* click-away backdrop */}
                   <div className="fixed inset-0 z-10" onClick={closeMenu} />
                   <div className="absolute right-0 z-20 mt-2 w-52 overflow-hidden rounded-card border border-line bg-surface-elevated py-1 shadow-lg">
-                    {user.displayName && (
+                    {user.name && (
                       <div className="border-b border-line px-3 py-2 text-xs text-muted">
-                        {user.displayName}
+                        {user.name}
                       </div>
                     )}
                     {accountLinks.map((link) => (
@@ -131,8 +135,8 @@ export default function MyNavbar() {
           {user && (
             <>
               <div className="my-1 border-t border-line" />
-              {user.displayName && (
-                <div className="px-2 py-1.5 text-xs text-muted">{user.displayName}</div>
+              {user.name && (
+                <div className="px-2 py-1.5 text-xs text-muted">{user.name}</div>
               )}
               {accountLinks.map((link) => (
                 <Link

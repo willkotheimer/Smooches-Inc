@@ -1,9 +1,12 @@
-// Express API base (MERN). Used by the imperative auth bootstrap in <App>.
+import { authHeader } from '../../auth/session';
+
+// .NET API base, e.g. http://localhost:5221/api. Used by the session bootstrap in <App>;
+// components go through the React Query hooks in src/data/ instead.
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** Thin fetch wrapper around the Firebase REST API (replaces axios). */
+/** Thin authenticated fetch wrapper: every call carries the signed-in user's access token. */
 export async function apiRequest<T>(
   endpoint: string,
   method: Method = 'GET',
@@ -14,6 +17,7 @@ export async function apiRequest<T>(
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
+      ...(await authHeader()),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });

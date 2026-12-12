@@ -1,8 +1,4 @@
-import { useEffect, useMemo } from 'react';
-import Rebase from 're-base';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import RequestCard from './Cards/RequestCard';
 import ToDosCard from './Cards/ToDosCard';
 import TheirPreviousReviews from './TheirPreviousReviews';
@@ -16,8 +12,7 @@ import { useAllReviews } from '../data/useReviewData';
 import { useTaskLeaderboard } from '../data/useLeaderboardData';
 
 export default function Dashboard() {
-  const { user, userKey, otherKey, otherName } = useAppContext();
-  const queryClient = useQueryClient();
+  const { userKey, otherKey, partnerName } = useAppContext();
 
   const { data: services = [] } = useAllServices();
   const { data: requested = [] } = useUserTodos(userKey);
@@ -30,43 +25,14 @@ export default function Dashboard() {
   const hideTaskMutation = useHideTask();
 
   // Derived values — recomputed only when their inputs change.
-  const partnerName = useMemo(() => (otherName ? otherName[0][1].name : ''), [otherName]);
+  // Reviews written by your partner (the API only returns yours and theirs).
   const theirReviews = useMemo(
-    () =>
-      Object.values(reviews).filter(
-        (item) => item.uid !== (user as any)?.uid && (user as any)?.uid !== undefined,
-      ),
-    [reviews, user],
+    () => Object.values(reviews).filter((item) => Boolean(userKey) && item.uid !== userKey),
+    [reviews, userKey],
   );
 
   const doneTodos = leaderboard?.numberToDos ?? null;
   const avgDoneToDos = leaderboard?.avgToDos ?? null;
-
-  // re-base realtime listeners are subscriptions, so useEffect is needed. On a
-  // change they invalidate the relevant queries and React Query refetches.
-  useEffect(() => {
-    const base = Rebase.createClass(firebase.database());
-    const todoRef = base.listenTo('todo', {
-      context: {},
-      asArray: true,
-      then() {
-        queryClient.invalidateQueries(['todos']);
-        queryClient.invalidateQueries(['todoCounts']);
-        queryClient.invalidateQueries(['taskLeaderboard']);
-      },
-    });
-    const reviewRef = base.listenTo('review', {
-      context: {},
-      asArray: true,
-      then() {
-        queryClient.invalidateQueries(['reviews']);
-      },
-    });
-    return () => {
-      base.removeBinding(todoRef);
-      base.removeBinding(reviewRef);
-    };
-  }, [queryClient]);
 
   const completeTask = (todosKey: string, time: string | Date) =>
     completeTaskMutation.mutate({ todosKey, time });
@@ -115,7 +81,7 @@ export default function Dashboard() {
           service={service}
           completeTask={completeTask}
           hideTask={hideTask}
-          otherName={otherName}
+          otherName={partnerName}
           task={getTask(service.taskId)}
         />
       ));

@@ -8,11 +8,11 @@ using Xunit;
 namespace SmoochesApp.Tests.Services;
 
 // The repository is mocked; the assertions target the SERVICE's own behavior
-// (key generation, uid routing, partial-update merge) — not the mock's return data.
+// (key generation, caller scoping, ownership, partial-update merge).
 public class ServiceServiceTests
 {
     private readonly Mock<IServiceRepository> _repo = new();
-    private ServiceService Sut => new(_repo.Object);
+    private ServiceService Sut => new(_repo.Object, new FakeScope());
 
     [Fact]
     public async Task CreateAsync_generates_a_key_when_blank()
@@ -22,9 +22,8 @@ public class ServiceServiceTests
              .Callback<Service>(s => captured = s)
              .ReturnsAsync((Service s) => s);
 
-        await Sut.CreateAsync(new Service { ServicesKey = "", Uid = "u", Name = "Coffee" });
+        await Sut.CreateAsync(new Service { ServicesKey = "", Name = "Coffee" });
 
-        Assert.NotNull(captured);
         Assert.False(string.IsNullOrWhiteSpace(captured!.ServicesKey));
         _repo.Verify(r => r.AddAsync(It.IsAny<Service>()), Times.Once);
     }
@@ -37,35 +36,58 @@ public class ServiceServiceTests
              .Callback<Service>(s => captured = s)
              .ReturnsAsync((Service s) => s);
 
-        await Sut.CreateAsync(new Service { ServicesKey = "keep-me", Uid = "u", Name = "x" });
+        await Sut.CreateAsync(new Service { ServicesKey = "keep-me", Name = "x" });
 
         Assert.Equal("keep-me", captured!.ServicesKey);
     }
 
     [Fact]
-    public async Task GetAllAsync_without_uid_lists_all()
+    public async Task CreateAsync_always_owns_the_service_as_the_caller()
     {
+        _repo.Setup(r => r.AddAsync(It.IsAny<Service>())).ReturnsAsync((Service s) => s);
+
+        var created = await Sut.CreateAsync(new Service { Uid = "someone-else", Name = "x" });
+
+        Assert.Equal(FakeScope.Me, created.Uid);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_without_uid_reads_me_and_my_partner_only()
+    {
+        _repo.Setup(r => r.GetByUidAsync(It.IsAny<string>(), It.IsAny<bool?>())).ReturnsAsync(new List<Service>());
+
         await Sut.GetAllAsync(null, null);
 
-        _repo.Verify(r => r.GetAllAsync(), Times.Once);
+        _repo.Verify(r => r.GetByUidAsync(FakeScope.Me, null), Times.Once);
+        _repo.Verify(r => r.GetByUidAsync(FakeScope.Partner, null), Times.Once);
+        _repo.Verify(r => r.GetAllAsync(), Times.Never); // never "everyone's"
+    }
+
+    [Fact]
+    public async Task GetAllAsync_with_partner_uid_passes_the_active_filter_through()
+    {
+        _repo.Setup(r => r.GetByUidAsync(FakeScope.Partner, true)).ReturnsAsync(new List<Service>());
+
+        await Sut.GetAllAsync(FakeScope.Partner, true);
+
+        _repo.Verify(r => r.GetByUidAsync(FakeScope.Partner, true), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_for_a_stranger_returns_empty_without_querying()
+    {
+        var result = await Sut.GetAllAsync("stranger", null);
+
+        Assert.Empty(result);
         _repo.Verify(r => r.GetByUidAsync(It.IsAny<string>(), It.IsAny<bool?>()), Times.Never);
     }
 
     [Fact]
-    public async Task GetAllAsync_with_uid_filters_by_uid()
+    public async Task GetByKeyAsync_hides_a_strangers_service()
     {
-        await Sut.GetAllAsync("user-1", null);
+        _repo.Setup(r => r.GetByKeyAsync("s9")).ReturnsAsync(new Service { ServicesKey = "s9", Uid = "stranger" });
 
-        _repo.Verify(r => r.GetByUidAsync("user-1", null), Times.Once);
-        _repo.Verify(r => r.GetAllAsync(), Times.Never);
-    }
-
-    [Fact]
-    public async Task GetAllAsync_with_active_passes_the_filter_through()
-    {
-        await Sut.GetAllAsync("user-1", true);
-
-        _repo.Verify(r => r.GetByUidAsync("user-1", true), Times.Once);
+        Assert.Null(await Sut.GetByKeyAsync("s9"));
     }
 
     [Fact]
@@ -80,9 +102,18 @@ public class ServiceServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_refuses_the_partners_service()
+    {
+        _repo.Setup(r => r.GetByKeyAsync("p1")).ReturnsAsync(new Service { ServicesKey = "p1", Uid = FakeScope.Partner });
+
+        Assert.Null(await Sut.UpdateAsync("p1", new ServiceUpdateDto { Name = "x" }));
+        _repo.Verify(r => r.UpdateAsync(It.IsAny<Service>()), Times.Never);
+    }
+
+    [Fact]
     public async Task UpdateAsync_applies_only_the_provided_fields()
     {
-        var existing = new Service { ServicesKey = "s1", Uid = "u", Name = "Old", Description = "keep" };
+        var existing = new Service { ServicesKey = "s1", Uid = FakeScope.Me, Name = "Old", Description = "keep" };
         _repo.Setup(r => r.GetByKeyAsync("s1")).ReturnsAsync(existing);
         _repo.Setup(r => r.UpdateAsync(It.IsAny<Service>())).ReturnsAsync((Service s) => s);
 
@@ -103,9 +134,9 @@ public class ServiceServiceTests
     }
 
     [Fact]
-    public async Task DeleteAsync_removes_custom_service()
+    public async Task DeleteAsync_removes_my_custom_service()
     {
-        var existing = new Service { ServicesKey = "s1", Source = "custom" };
+        var existing = new Service { ServicesKey = "s1", Uid = FakeScope.Me, Source = "custom" };
         _repo.Setup(r => r.GetByKeyAsync("s1")).ReturnsAsync(existing);
 
         Assert.Equal(DeleteResult.Deleted, await Sut.DeleteAsync("s1"));
@@ -115,7 +146,7 @@ public class ServiceServiceTests
     [Fact]
     public async Task DeleteAsync_forbids_deleting_a_preset()
     {
-        var preset = new Service { ServicesKey = "s2", Source = "preset" };
+        var preset = new Service { ServicesKey = "s2", Uid = FakeScope.Me, Source = "preset" };
         _repo.Setup(r => r.GetByKeyAsync("s2")).ReturnsAsync(preset);
 
         Assert.Equal(DeleteResult.Forbidden, await Sut.DeleteAsync("s2"));

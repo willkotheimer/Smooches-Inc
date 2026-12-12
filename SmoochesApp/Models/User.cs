@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace SmoochesApp.Models;
 
@@ -14,6 +15,12 @@ public class User : ITimestamped, IHasUid
     public string? Email { get; set; }
     public string? Image { get; set; }
     public string? LastSignInTime { get; set; }
+
+    // Set when a pre-Entra (Firebase-keyed) account is relinked to its Entra oid on first
+    // sign-in. Kept for audit/rollback; never sent to clients.
+    [JsonIgnore] public string? LegacyFirebaseUid { get; set; }
+    [JsonIgnore] public DateTime? RelinkedAt { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
