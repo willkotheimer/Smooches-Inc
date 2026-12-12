@@ -1,7 +1,11 @@
 # Smooches — Entra Auth, Partners, Live Notifications & SMS (Plan)
 
-The plan for the next round of work. **Nothing here is built yet.** Review this, adjust it, then build
-one phase per PR.
+> **Since 2026-12-12, the order of work, its status and all decisions are kept in
+> [docs/PLAN.md](../docs/PLAN.md) and the append-only [docs/decisions/ADR.md](../docs/decisions/ADR.md)
+> (ADR-0014).** These phase documents remain the feature designs. Where they disagree with the
+> register, the register wins. In particular, the order is invite codes, then SignalR, then the iOS app with Twilio during its testing (ADR-0016).
+
+The feature designs for this round of work, one phase per PR. Phase 1 is built (PR #92).
 
 ## Goals
 
@@ -37,6 +41,7 @@ one phase per PR.
 | 3 | Order lifecycle (`accepted`) plus SignalR notifications | 1, 2 | [3-SignalR-Notifications.md](3-SignalR-Notifications.md) |
 | 4 | Twilio SMS notifications *(later)* | 3 | [4-Twilio-SMS.md](4-Twilio-SMS.md) |
 | — | React Native port notes | 1–3 | [5-React-Native-Notes.md](5-React-Native-Notes.md) |
+| — | Order conversations (ADR-0020) | 3 | [6-Order-Conversations.md](6-Order-Conversations.md) |
 
 Phase 1 is also a **security fix**. Today every endpoint trusts a `uid` sent by the client
 (`GET /api/todos?uid=…`, `GET /api/users` returns everyone). After phase 1 the API decides who the

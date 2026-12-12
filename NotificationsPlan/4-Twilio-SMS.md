@@ -5,7 +5,32 @@
 Postmates-style texts: *"💋 Sam ordered Back rub from you. Open Smooches → https://…"*. This is a second
 `INotificationChannel` alongside SignalR (phase 3), so **none of the order code changes**.
 
-## Start this now: carrier registration takes weeks
+## Rules added 2026-12-12 (these win over anything below)
+
+- **Texts mirror the app ([ADR-0018](../docs/decisions/ADR.md)).** Every text matches something
+  that also appears in the app, so nothing is text-only. Twilio is never required for the App Store
+  release.
+- **Behind a feature flag.** The text channel exists only when `Features:Sms` is on and the Twilio
+  settings are valid. `GET /api/me` reports `smsAvailable`; when it's false the apps hide **Receive
+  text messages**. **Receive notifications** (in-app and push) is a separate setting, built with SignalR.
+- **Three-way text setting ([ADR-0021](../docs/decisions/ADR.md)).** `SmsMode`: 0 don't text me
+  (default), 1 a nudge ("You have something new in Smooches 💋 <link>", no details, one per 30 minutes
+  or until the app is opened), 2 the full notification. It replaces `SmsOptIn` and the per-event
+  `SmsPrefs` below; STOP sets it to 0.
+- **One notify call.** The order code passes the message parameters once; the notifier checks the
+  recipient's settings and calls each enabled channel, which words the message from a template per event.
+- **One-way ([ADR-0019](../docs/decisions/ADR.md)).** STOP, START and HELP are handled by Twilio, and
+  STOP is synced to the setting. Any other reply gets one rate-limited automatic answer pointing to the
+  order in the app; its text is never stored. Every text ends with the order's link.
+- **Never two-way ([ADR-0022](../docs/decisions/ADR.md)).** Inbound texts are never input: no
+  ordering, accepting or messaging by text. Smooches is a game in which your partner is your driver;
+  texts announce moves, and moves happen in the app.
+- **Messages ([ADR-0020](../docs/decisions/ADR.md)).** For `OrderMessagePosted`, a text says that a
+  message arrived, never what it says.
+
+## Start this early: carrier registration takes time
+
+Start this at the beginning of the iOS stage (plan step 6.1), not before.
 
 US carriers block unregistered application-to-person (A2P) SMS. Pick one route and start it early:
 
